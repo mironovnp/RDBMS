@@ -30,6 +30,5 @@ int main(int argc, char* argv[]) {
     global_server_ptr = &server;
     std::signal(SIGINT, signal_handler);
 
-    server.start();
-    return 0;
+    return server.start() ? 0 : 1;
 }

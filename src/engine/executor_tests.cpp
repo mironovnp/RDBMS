@@ -44,7 +44,7 @@ public:
         // логика очистки перенесена в prepare_env
     }
 
-    void run_all() {
+    bool run_all() {
         std::cout << "\n>>> ФАЗА 1: DDL и Базовые ошибки" << std::endl;
         test_ddl_and_errors();
 
@@ -137,6 +137,7 @@ public:
             std::cout << "ВСЕ ТЕСТЫ УСПЕШНО ЗАВЕРШЕНЫ!" << std::endl;
         }
         std::cout << std::string(40, '=') << std::endl;
+        return passed_count == total_count;
     }
 
 private:
@@ -1419,15 +1420,21 @@ private:
             const auto stub = dir / db_name / "sys_users.db";
             { std::ofstream touch(stub); }
 
-            db::WALManager wal((dir / "wal.log").string());
-            db::LogRecord stale(0, 0, db::LogRecordType::ROW_UPSERT, 0,
-                                db::LogRecord::encodeRowPayload(stub.string(), "1", "x"));
-            wal.appendRecord(stale);
-            wal.flushTo(stale.lsn);
+            {
+                db::WALManager wal((dir / "wal.log").string());
+                db::LogRecord stale(0, 0, db::LogRecordType::ROW_UPSERT, 0,
+                                    db::LogRecord::encodeRowPayload(stub.string(), "1", "x"));
+                wal.appendRecord(stale);
+                wal.flushTo(stale.lsn);
+            }
 
-            db::Storage storage(dir.string());
-            const bool stub_gone = !std::filesystem::exists(stub);
-            const bool db_ok = storage.databaseExists(db_name);
+            bool stub_gone;
+            bool db_ok;
+            {
+                db::Storage storage(dir.string());
+                stub_gone = !std::filesystem::exists(stub);
+                db_ok = storage.databaseExists(db_name);
+            }
 
             std::filesystem::remove_all(dir, ec);
 
@@ -1585,6 +1592,5 @@ private:
 
 int main() {
     TestSuite suite("test_db_data_for_executor_tests");
-    suite.run_all();
-    return 0;
+    return suite.run_all() ? 0 : 1;
 }

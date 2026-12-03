@@ -1,0 +1,42 @@
+name: C++ backend tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install OpenSSL (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev
+      - name: Configure (Linux)
+        if: runner.os == 'Linux'
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          $openssl = Join-Path $env:ProgramFiles OpenSSL
+          Join-Path $openssl bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          cmake -S . -B build -A x64 "-DOPENSSL_ROOT_DIR=$openssl"
+      - name: Build server, CLI and tests
+        run: cmake --build build --config Release --parallel 2 --target dbserver dbcli db_tests
+      - name: Run engine tests
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error -R '^db_engine$'
+      - name: Verify HTTP session isolation
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error -R '^db_http_sessions$'
