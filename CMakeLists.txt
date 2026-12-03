@@ -82,3 +82,20 @@ add_executable(db_tests
 )
 target_link_libraries(db_tests PRIVATE dbengine)
 target_include_directories(db_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
+include(CTest)
+if(BUILD_TESTING)
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/engine-test-run")
+    add_test(NAME db_engine COMMAND db_tests)
+    set_tests_properties(db_engine PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/engine-test-run"
+        TIMEOUT 120)
+
+    find_package(Python3 3.9 QUIET COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME db_http_sessions
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/http_sessions.py"
+                    "$<TARGET_FILE:dbserver>")
+        set_tests_properties(db_http_sessions PROPERTIES TIMEOUT 65)
+    endif()
+endif()

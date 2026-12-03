@@ -11,7 +11,7 @@ namespace db {
 class Server {
 public:
     Server(const std::string& host, int port, const std::string& data_dir = "data");
-    void start();
+    bool start();
     void stop();
 
 private:

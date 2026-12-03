@@ -107,7 +107,7 @@ Server::Server(const std::string& host, int port, const std::string& data_dir)
     svr_ptr_ = new httplib::Server();
 }
 
-void Server::start() {
+bool Server::start() {
     auto& svr = *static_cast<httplib::Server*>(svr_ptr_);
 
     svr.Post("/query", [this](const httplib::Request& req, httplib::Response& res) {
@@ -498,8 +498,19 @@ void Server::start() {
             "application/json");
     });
 
-    std::cout << "[databasetopit] Server listening on " << host_ << ":" << port_ << std::endl;
-    svr.listen(host_, port_);
+    int bound_port = port_;
+    if (port_ == 0) {
+        bound_port = svr.bind_to_any_port(host_);
+    } else if (!svr.bind_to_port(host_, port_)) {
+        bound_port = -1;
+    }
+    if (bound_port < 0) {
+        std::cerr << "[databasetopit] Failed to listen on " << host_ << ":" << port_ << std::endl;
+        return false;
+    }
+
+    std::cout << "[databasetopit] Server listening on " << host_ << ":" << bound_port << std::endl;
+    return svr.listen_after_bind();
 }
 
 void Server::stop() {

@@ -44,7 +44,7 @@ public:
         // логика очистки перенесена в prepare_env
     }
 
-    void run_all() {
+    bool run_all() {
         std::cout << "\n>>> ФАЗА 1: DDL и Базовые ошибки" << std::endl;
         test_ddl_and_errors();
 
@@ -137,6 +137,7 @@ public:
             std::cout << "ВСЕ ТЕСТЫ УСПЕШНО ЗАВЕРШЕНЫ!" << std::endl;
         }
         std::cout << std::string(40, '=') << std::endl;
+        return passed_count == total_count;
     }
 
 private:
@@ -1585,6 +1586,5 @@ private:
 
 int main() {
     TestSuite suite("test_db_data_for_executor_tests");
-    suite.run_all();
-    return 0;
+    return suite.run_all() ? 0 : 1;
 }
