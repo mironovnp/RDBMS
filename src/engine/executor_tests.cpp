@@ -1420,15 +1420,21 @@ private:
             const auto stub = dir / db_name / "sys_users.db";
             { std::ofstream touch(stub); }
 
-            db::WALManager wal((dir / "wal.log").string());
-            db::LogRecord stale(0, 0, db::LogRecordType::ROW_UPSERT, 0,
-                                db::LogRecord::encodeRowPayload(stub.string(), "1", "x"));
-            wal.appendRecord(stale);
-            wal.flushTo(stale.lsn);
+            {
+                db::WALManager wal((dir / "wal.log").string());
+                db::LogRecord stale(0, 0, db::LogRecordType::ROW_UPSERT, 0,
+                                    db::LogRecord::encodeRowPayload(stub.string(), "1", "x"));
+                wal.appendRecord(stale);
+                wal.flushTo(stale.lsn);
+            }
 
-            db::Storage storage(dir.string());
-            const bool stub_gone = !std::filesystem::exists(stub);
-            const bool db_ok = storage.databaseExists(db_name);
+            bool stub_gone;
+            bool db_ok;
+            {
+                db::Storage storage(dir.string());
+                stub_gone = !std::filesystem::exists(stub);
+                db_ok = storage.databaseExists(db_name);
+            }
 
             std::filesystem::remove_all(dir, ec);
 
